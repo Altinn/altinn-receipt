@@ -85,14 +85,11 @@ public class HttpClientExtensionTests
         await _client.DeleteAsync(UserToken, RequestUri);
 
         Assert.Equal(4, _handler.Requests.Count);
-        Assert.All(
-            _handler.Requests,
-            request =>
-            {
-                AssertBearerToken(request);
-                Assert.False(request.Headers.Contains("PlatformAccessToken"));
-            }
-        );
+        Assert.All(_handler.Requests, request =>
+        {
+            AssertBearerToken(request);
+            Assert.False(request.Headers.Contains("PlatformAccessToken"));
+        });
     }
 
     private static void AssertBearerToken(HttpRequestMessage request)
