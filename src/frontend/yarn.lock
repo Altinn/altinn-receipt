@@ -3056,9 +3056,9 @@ __metadata:
   linkType: hard
 
 "@navikt/aksel-icons@npm:^8.12.1":
-  version: 8.23.0
-  resolution: "@navikt/aksel-icons@npm:8.23.0"
-  checksum: e6b0ebfca0dfb31a22a6260ff348efe32e816160bca66ccd14273328115f3142656b89b40fc5bdc2dad53b06a0f27f7e6679abe5f0389e24e26fb78e13f63ce9
+  version: 8.24.0
+  resolution: "@navikt/aksel-icons@npm:8.24.0"
+  checksum: 4cd821a13bca75e4758f5d5b6b82ea23d692bf68a0bf88af1a75616fedd3eaeb6c9985f8244a24870875389449dc9d75205b995719f7431ba25b35de76fbf5e1
   languageName: node
   linkType: hard
 
@@ -3512,12 +3512,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@testing-library/user-event@npm:14.6.13":
-  version: 14.6.13
-  resolution: "@testing-library/user-event@npm:14.6.13"
+"@testing-library/user-event@npm:14.6.14":
+  version: 14.6.14
+  resolution: "@testing-library/user-event@npm:14.6.14"
   peerDependencies:
     "@testing-library/dom": ">=7.21.4"
-  checksum: 98c62d5d7fb06b6c01f8327bf4d765034471029fdda98fb3d03b298a18b3e5b4f104799063eb6447eafb2ca0261cd1fed8ae5ee22618b9d930d5827e0fa4e1da
+  checksum: f11939669d5cfd73751b83d0ad399f2b1eae0b9b7d566e484709c917838f58fdc64b520958eb219a102b9ff59c7ad990ed2bb8c7d4caeb178cd9fdb148395154
   languageName: node
   linkType: hard
 
@@ -5967,15 +5967,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"dompurify@npm:3.5.0":
-  version: 3.5.0
-  resolution: "dompurify@npm:3.5.0"
+"dompurify@npm:3.5.1":
+  version: 3.5.1
+  resolution: "dompurify@npm:3.5.1"
   dependencies:
     "@types/trusted-types": ^2.0.7
   dependenciesMeta:
     "@types/trusted-types":
       optional: true
-  checksum: 9478584bd7b9bfb8cb3784d290043cc5212d7726683cd105d128626140685d365020c4f6dce0756771bc1b763f66cc410f34a0259191780c9d471eaa0127f919
+  checksum: 90a39d715b5b30dd160777c8c5801c6fdb7123c287c5db43fa9d7fab40a650cd2796c6db63293a9c98e4b8907d8886878e9d9dfee91288ffb94be5c0e76a8b94
   languageName: node
   linkType: hard
 
@@ -7060,9 +7060,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"fork-ts-checker-webpack-plugin@npm:9.2.0":
-  version: 9.2.0
-  resolution: "fork-ts-checker-webpack-plugin@npm:9.2.0"
+"fork-ts-checker-webpack-plugin@npm:9.2.3":
+  version: 9.2.3
+  resolution: "fork-ts-checker-webpack-plugin@npm:9.2.3"
   dependencies:
     "@babel/code-frame": ^7.29.7
     chalk: ^4.1.2
@@ -7079,7 +7079,7 @@ __metadata:
   peerDependencies:
     typescript: ">3.6.0"
     webpack: ^5.11.0
-  checksum: a77decf1aadfcc4a935e070f1c97916adba932df507c1d9b066e1e68b5d9abff337fd2bc31c5db8958df0022633623d4413a288c21f062a2f0d6897349fc3d0c
+  checksum: 2f7c7666b95efdc06926a89624d4701d27e76ebc0387ff7ca4595af1b9bb840cf10a1dd47213ef536733a8d0323a8e15c9a82374e03414988d79bf9c466e6b69
   languageName: node
   linkType: hard
 
@@ -10774,7 +10774,7 @@ __metadata:
     "@testing-library/dom": 10.4.2
     "@testing-library/jest-dom": 8.0.0
     "@testing-library/react": 16.3.3
-    "@testing-library/user-event": 14.6.13
+    "@testing-library/user-event": 14.6.14
     "@types/jest": 30.0.0
     "@types/jsdom": 21.1.7
     "@types/marked": 6.0.0
@@ -10788,7 +10788,7 @@ __metadata:
     classnames: 2.5.1
     cross-env: 10.1.0
     css-loader: 7.1.5
-    dompurify: 3.5.0
+    dompurify: 3.5.1
     eslint: 9.39.5
     eslint-config-prettier: 10.1.9
     eslint-plugin-import: 2.32.0
@@ -10796,7 +10796,7 @@ __metadata:
     eslint-plugin-react: 7.37.5
     eslint-plugin-react-hooks: 5.2.0
     fork-ts-checker-notifier-webpack-plugin: 9.0.0
-    fork-ts-checker-webpack-plugin: 9.2.0
+    fork-ts-checker-webpack-plugin: 9.2.3
     html-react-parser: 5.2.17
     jest: 30.5.2
     jest-environment-jsdom: 30.5.2
