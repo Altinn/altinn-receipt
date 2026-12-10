@@ -11,9 +11,13 @@ on:
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened]
+    # Only the backend and the base images end up in the scanned image as
+    # packages Trivy can see. The frontend is copied in as a bundle, so
+    # frontend-only pull requests cannot change the scan result.
     paths:
-      - 'src/**'
+      - 'src/backend/**'
       - 'Dockerfile'
+      - '.github/workflows/container-scan.yml'
 jobs:
   scan:
     runs-on: ubuntu-latest
