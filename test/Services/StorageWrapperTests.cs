@@ -126,6 +126,30 @@ public class StorageWrapperTests
         Assert.Same(response, exception.Response);
     }
 
+    /// <summary>
+    /// The receipt takes org and app from the instance's AppId and decides from the answer whether to show the full
+    /// fødselsnummer. Neither part may make the request land on another app's metadata.
+    /// </summary>
+    [Theory]
+    [InlineData("strict\\..\\tdd", "auth-level-3")]
+    [InlineData("tdd", "strict\\..\\auth-level-3")]
+    [InlineData("tdd", "auth-level-3?x=1")]
+    [InlineData("tdd", "auth-level-3#x")]
+    public async Task GetApplication_OrgOrAppWithPathCharacters_DoesNotReadAnotherAppsMetadata(string org, string app)
+    {
+        RecordingHttpMessageHandler handler = new(
+            WrapperTestSetup.JsonResponse(new Application { ShowFullNationalIdentityNumber = true })
+        );
+        StorageWrapper wrapper = CreateWrapper(new HttpClient(handler));
+
+        // Refusing the id is as good as escaping it, so an exception is fine here.
+        await Record.ExceptionAsync(() => wrapper.GetApplication(org, app));
+
+        Assert.DoesNotContain(handler.Requests, request =>
+            request.RequestUri.AbsolutePath == "/storage/api/v1/applications/tdd/auth-level-3"
+        );
+    }
+
     private static StorageWrapper CreateWrapper(HttpClient client) =>
         new(client, WrapperTestSetup.HttpContextAccessor(), WrapperTestSetup.PlatformSettings());
 }
