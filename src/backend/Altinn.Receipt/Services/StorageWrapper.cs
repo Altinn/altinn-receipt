@@ -49,7 +49,8 @@ namespace Altinn.Platform.Receipt.Services.Interfaces
         /// <inheritdoc/>
         public Task<Application> GetApplication(string org, string app)
         {
-            return Get<Application>($"applications/{org}/{app}");
+            // Escaped, so that path characters in an app id can't make the URL point at another app
+            return Get<Application>($"applications/{Uri.EscapeDataString(org)}/{Uri.EscapeDataString(app)}");
         }
 
         private async Task<T> Get<T>(string url)
