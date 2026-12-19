@@ -69,26 +69,6 @@ public class ReceiptControllerTests : IClassFixture<WebApplicationFactory<Receip
     }
 
     [Fact]
-    public async Task GetCurrentUser_TC04_AppShowsFullNationalIdentityNumber_StillMasked()
-    {
-        _profileMock.Setup(p => p.GetUser(It.IsAny<int>())).ReturnsAsync(UserProfiles.User1);
-        _storageMock
-            .Setup(s => s.GetApplication(It.IsAny<string>(), It.IsAny<string>()))
-            .ReturnsAsync(new Application { ShowFullNationalIdentityNumber = true });
-
-        HttpClient client = GetTestClient(_registerMock, _storageMock, _profileMock);
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", GetUserToken(3));
-        client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
-
-        HttpResponseMessage response = await client.GetAsync($"{BasePath}users/current");
-        UserProfile actual = JsonConvert.DeserializeObject<UserProfile>(await response.Content.ReadAsStringAsync());
-
-        Assert.Equal(System.Net.HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal("123456*****", actual.Party.SSN);
-        Assert.Equal("123456*****", actual.Party.Person.SSN);
-    }
-
-    [Fact]
     public async Task GetCurrentUser_TC02_MissingUserClaim()
     {
         HttpClient client = GetTestClient(_registerMock, _storageMock, _profileMock);
@@ -119,6 +99,26 @@ public class ReceiptControllerTests : IClassFixture<WebApplicationFactory<Receip
 
         HttpResponseMessage response = await client.GetAsync(url);
         Assert.Equal(System.Net.HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task GetCurrentUser_TC04_AppShowsFullNationalIdentityNumber_StillMasked()
+    {
+        _profileMock.Setup(p => p.GetUser(It.IsAny<int>())).ReturnsAsync(UserProfiles.User1);
+        _storageMock
+            .Setup(s => s.GetApplication(It.IsAny<string>(), It.IsAny<string>()))
+            .ReturnsAsync(new Application { ShowFullNationalIdentityNumber = true });
+
+        HttpClient client = GetTestClient(_registerMock, _storageMock, _profileMock);
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", GetUserToken(3));
+        client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+
+        HttpResponseMessage response = await client.GetAsync($"{BasePath}users/current");
+        UserProfile actual = JsonConvert.DeserializeObject<UserProfile>(await response.Content.ReadAsStringAsync());
+
+        Assert.Equal(System.Net.HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("123456*****", actual.Party.SSN);
+        Assert.Equal("123456*****", actual.Party.Person.SSN);
     }
 
     [Fact]
