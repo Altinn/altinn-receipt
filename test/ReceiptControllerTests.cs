@@ -11,6 +11,7 @@ using Altinn.Platform.Receipt.Model;
 using Altinn.Platform.Receipt.Services.Interfaces;
 using Altinn.Platform.Receipt.Tests.Mocks;
 using Altinn.Platform.Receipt.Tests.Testdata;
+using Altinn.Platform.Storage.Interface.Models;
 using AltinnCore.Authentication.Constants;
 using AltinnCore.Authentication.JwtCookie;
 using Microsoft.AspNetCore.Http;
@@ -63,6 +64,26 @@ public class ReceiptControllerTests : IClassFixture<WebApplicationFactory<Receip
 
         Assert.Equal(System.Net.HttpStatusCode.OK, response.StatusCode);
         Assert.IsType<UserProfile>(actual);
+        Assert.Equal("123456*****", actual.Party.SSN);
+        Assert.Equal("123456*****", actual.Party.Person.SSN);
+    }
+
+    [Fact]
+    public async Task GetCurrentUser_TC04_AppShowsFullNationalIdentityNumber_StillMasked()
+    {
+        _profileMock.Setup(p => p.GetUser(It.IsAny<int>())).ReturnsAsync(UserProfiles.User1);
+        _storageMock
+            .Setup(s => s.GetApplication(It.IsAny<string>(), It.IsAny<string>()))
+            .ReturnsAsync(new Application { ShowFullNationalIdentityNumber = true });
+
+        HttpClient client = GetTestClient(_registerMock, _storageMock, _profileMock);
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", GetUserToken(3));
+        client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+
+        HttpResponseMessage response = await client.GetAsync($"{BasePath}users/current");
+        UserProfile actual = JsonConvert.DeserializeObject<UserProfile>(await response.Content.ReadAsStringAsync());
+
+        Assert.Equal(System.Net.HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("123456*****", actual.Party.SSN);
         Assert.Equal("123456*****", actual.Party.Person.SSN);
     }
@@ -253,6 +274,96 @@ public class ReceiptControllerTests : IClassFixture<WebApplicationFactory<Receip
         Assert.Equal(System.Net.HttpStatusCode.NotFound, response.StatusCode);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task GetInstanceIncludeParty_TC06_AppShowsFullNationalIdentityNumber_NotMasked(bool includeParty)
+    {
+        _registerMock.Setup(r => r.GetParty(It.IsAny<int>())).ReturnsAsync(Parties.Party1);
+        _storageMock.Setup(s => s.GetInstance(It.IsAny<int>(), It.IsAny<Guid>())).ReturnsAsync(Instances.Instance1);
+        _storageMock
+            .Setup(s => s.GetApplication("tdd", "auth-level-3"))
+            .ReturnsAsync(new Application { ShowFullNationalIdentityNumber = true });
+
+        HttpResponseMessage response = await GetInstance(includeParty);
+        ExtendedInstance actual = JsonConvert.DeserializeObject<ExtendedInstance>(
+            await response.Content.ReadAsStringAsync()
+        );
+
+        Assert.Equal(System.Net.HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("12345678901", actual.Instance.InstanceOwner.PersonNumber);
+        if (includeParty)
+        {
+            Assert.Equal("12345678901", actual.Party.SSN);
+            Assert.Equal("12345678901", actual.Party.Person.SSN);
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(null)]
+    public async Task GetInstanceIncludeParty_TC07_AppDoesNotShowFullNationalIdentityNumber_Masked(bool? showFull)
+    {
+        _registerMock.Setup(r => r.GetParty(It.IsAny<int>())).ReturnsAsync(Parties.Party1);
+        _storageMock.Setup(s => s.GetInstance(It.IsAny<int>(), It.IsAny<Guid>())).ReturnsAsync(Instances.Instance1);
+        _storageMock
+            .Setup(s => s.GetApplication("tdd", "auth-level-3"))
+            .ReturnsAsync(new Application { ShowFullNationalIdentityNumber = showFull });
+
+        HttpResponseMessage response = await GetInstance(includeParty: true);
+
+        await AssertMasked(response);
+    }
+
+    [Theory]
+    [InlineData(System.Net.HttpStatusCode.NotFound)]
+    [InlineData(System.Net.HttpStatusCode.InternalServerError)]
+    public async Task GetInstanceIncludeParty_TC08_StorageAnswersApplicationError_Masked(
+        System.Net.HttpStatusCode statusCode
+    )
+    {
+        _registerMock.Setup(r => r.GetParty(It.IsAny<int>())).ReturnsAsync(Parties.Party1);
+        _storageMock.Setup(s => s.GetInstance(It.IsAny<int>(), It.IsAny<Guid>())).ReturnsAsync(Instances.Instance1);
+        _storageMock
+            .Setup(s => s.GetApplication(It.IsAny<string>(), It.IsAny<string>()))
+            .ThrowsAsync(new PlatformHttpException(new HttpResponseMessage(statusCode), string.Empty));
+
+        HttpResponseMessage response = await GetInstance(includeParty: true);
+
+        await AssertMasked(response);
+    }
+
+    [Fact]
+    public async Task GetInstanceIncludeParty_TC09_ApplicationCallThrows_Masked()
+    {
+        _registerMock.Setup(r => r.GetParty(It.IsAny<int>())).ReturnsAsync(Parties.Party1);
+        _storageMock.Setup(s => s.GetInstance(It.IsAny<int>(), It.IsAny<Guid>())).ReturnsAsync(Instances.Instance1);
+        _storageMock
+            .Setup(s => s.GetApplication(It.IsAny<string>(), It.IsAny<string>()))
+            .ThrowsAsync(new HttpRequestException("Storage is unreachable"));
+
+        HttpResponseMessage response = await GetInstance(includeParty: true);
+
+        await AssertMasked(response);
+    }
+
+    [Fact]
+    public async Task GetInstanceIncludeParty_TC10_AppIdNotOrgSlashApp_MaskedWithoutReadingApplication()
+    {
+        Instance instance = Instances.Instance1;
+        instance.AppId = "auth-level-3";
+        _registerMock.Setup(r => r.GetParty(It.IsAny<int>())).ReturnsAsync(Parties.Party1);
+        _storageMock.Setup(s => s.GetInstance(It.IsAny<int>(), It.IsAny<Guid>())).ReturnsAsync(instance);
+        _storageMock
+            .Setup(s => s.GetApplication(It.IsAny<string>(), It.IsAny<string>()))
+            .ReturnsAsync(new Application { ShowFullNationalIdentityNumber = true });
+
+        HttpResponseMessage response = await GetInstance(includeParty: true);
+
+        await AssertMasked(response);
+        _storageMock.Verify(s => s.GetApplication(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+    }
+
     [Fact]
     public async Task GetAttachmentGroupsToHide_TC01_ReturnsContent()
     {
@@ -270,6 +381,26 @@ public class ReceiptControllerTests : IClassFixture<WebApplicationFactory<Receip
 
         Assert.Equal(System.Net.HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(expected, actual);
+    }
+
+    private async Task<HttpResponseMessage> GetInstance(bool includeParty)
+    {
+        HttpClient client = GetTestClient(_registerMock, _storageMock, _profileMock);
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", GetUserToken(3));
+        client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+        return await client.GetAsync($"{BasePath}instances/123456/{Guid.NewGuid()}?includeParty={includeParty}");
+    }
+
+    private static async Task AssertMasked(HttpResponseMessage response)
+    {
+        ExtendedInstance actual = JsonConvert.DeserializeObject<ExtendedInstance>(
+            await response.Content.ReadAsStringAsync()
+        );
+
+        Assert.Equal(System.Net.HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("123456*****", actual.Instance.InstanceOwner.PersonNumber);
+        Assert.Equal("123456*****", actual.Party.SSN);
+        Assert.Equal("123456*****", actual.Party.Person.SSN);
     }
 
     private static string GetUserToken(int userId)

@@ -150,11 +150,13 @@ namespace Altinn.Platform.Receipt
         )
         {
             ExtendedInstance result = new ExtendedInstance();
+            bool showFullNationalIdentityNumber;
 
             try
             {
                 Instance instance = await _storage.GetInstance(instanceOwnerId, instanceGuid);
-                if (instance?.InstanceOwner != null)
+                showFullNationalIdentityNumber = await AppShowsFullNationalIdentityNumber(instance);
+                if (!showFullNationalIdentityNumber && instance?.InstanceOwner != null)
                 {
                     instance.InstanceOwner.PersonNumber = NationalIdentityNumberMasking.Mask(
                         instance.InstanceOwner.PersonNumber
@@ -174,7 +176,11 @@ namespace Altinn.Platform.Receipt
                 try
                 {
                     Party party = await _register.GetParty(partyIdInt);
-                    MaskSsn(party);
+                    if (!showFullNationalIdentityNumber)
+                    {
+                        MaskSsn(party);
+                    }
+
                     result.Party = party;
                 }
                 catch (PlatformHttpException e)
@@ -196,6 +202,37 @@ namespace Altinn.Platform.Receipt
         {
             string attachmentgroupstohide = _generalSettings.Value.AttachmentGroupsToHide;
             return Ok(new { attachmentgroupstohide });
+        }
+
+        /// <summary>
+        /// Whether the instance's app shows the instance owner's full fødselsnummer, as set in its metadata.
+        /// When the metadata can't be read, the number stays masked and the receipt is still shown.
+        /// </summary>
+        private async Task<bool> AppShowsFullNationalIdentityNumber(Instance instance)
+        {
+            string[] orgAndApp = instance?.AppId?.Split('/');
+            if (orgAndApp?.Length != 2)
+            {
+                return false;
+            }
+
+            string org = orgAndApp[0];
+            string app = orgAndApp[1];
+
+            try
+            {
+                Application application = await _storage.GetApplication(org, app);
+                return application?.ShowFullNationalIdentityNumber == true;
+            }
+            catch (Exception e)
+            {
+                _logger.LogWarning(
+                    e,
+                    "Could not read the metadata of app {AppId}, so the national identity number is masked.",
+                    instance.AppId
+                );
+                return false;
+            }
         }
 
         /// <summary>
