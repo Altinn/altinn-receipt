@@ -41,17 +41,27 @@ namespace Altinn.Platform.Receipt.Services.Interfaces
         }
 
         /// <inheritdoc/>
-        public async Task<Instance> GetInstance(int instanceOwnerId, Guid instanceGuid)
+        public Task<Instance> GetInstance(int instanceOwnerId, Guid instanceGuid)
+        {
+            return Get<Instance>($"instances/{instanceOwnerId}/{instanceGuid}");
+        }
+
+        /// <inheritdoc/>
+        public Task<Application> GetApplication(string org, string app)
+        {
+            // Escaped, so that path characters in an app id can't make the URL point at another app
+            return Get<Application>($"applications/{Uri.EscapeDataString(org)}/{Uri.EscapeDataString(app)}");
+        }
+
+        private async Task<T> Get<T>(string url)
         {
             string token = JwtTokenUtil.GetTokenFromContext(_contextAccessor.HttpContext, "AltinnStudioRuntime");
-
-            string url = $"instances/{instanceOwnerId}/{instanceGuid}";
 
             HttpResponseMessage response = await _client.GetAsync(token, url);
 
             if (response.StatusCode == System.Net.HttpStatusCode.OK)
             {
-                return await response.Content.ReadFromJsonAsync<Instance>(JsonSerializerOptionsProvider.Options);
+                return await response.Content.ReadFromJsonAsync<T>(JsonSerializerOptionsProvider.Options);
             }
 
             throw new PlatformHttpException(response, string.Empty);
